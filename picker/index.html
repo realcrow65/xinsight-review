@@ -149,6 +149,7 @@ function __render(){const f=__build(__comp.renderVals());const w=document.create
 document.addEventListener('click',e=>{const el=e.target.closest('[data-ev]');if(!el)return;const fn=__fns[+el.getAttribute('data-ev')];if(typeof fn==='function'){fn(e)}});
 __comp=new Component({});__render();__comp.componentDidMount&&__comp.componentDidMount();
 </script>
+<script>window.XM_PRESET={"index": {"statement": {"on": 1, "shape": "x", "layout": "full", "effect": "hover", "size": "L", "bgdot": "S", "shdot": "M", "colour": "orange", "motion": "lively", "dots": "halftone"}, "contact": {"on": 1, "shape": "sparkle", "layout": "full", "effect": "hover", "size": "L", "bgdot": "S", "shdot": "S", "colour": "orange", "motion": "calm", "dots": "halftone"}}, "x-brand": {"statement": {"on": 1, "shape": "x", "layout": "full", "effect": "hover", "size": "L", "bgdot": "S", "shdot": "L", "colour": "orange", "motion": "lively", "dots": "halftone"}, "contact": {"on": 1, "shape": "sparkle", "layout": "side", "effect": "hover", "dots": "fine", "size": "L", "bgdot": "S", "shdot": "L", "colour": "orange", "motion": "calm"}}, "x-global": {"statement": {"on": 1, "shape": "morph", "layout": "full", "effect": "hover", "size": "L", "bgdot": "S", "shdot": "M", "colour": "orange", "motion": "calm", "dots": "halftone"}, "contact": {"on": 1, "shape": "morph", "layout": "side", "effect": "hover", "dots": "fine", "size": "L", "bgdot": "S", "shdot": "S", "colour": "orange", "motion": "lively"}}, "x-consulting": {"statement": {"on": 1, "shape": "sparkle", "layout": "full", "effect": "hover", "size": "S", "bgdot": "S", "shdot": "M", "colour": "orange", "motion": "lively", "dots": "halftone"}, "contact": {"on": 1, "shape": "x", "layout": "full", "effect": "motion", "size": "S", "bgdot": "S", "shdot": "S", "colour": "orange", "motion": "calm", "dots": "halftone"}}, "team": {"hero": {"on": 1, "shape": "morph", "layout": "side", "effect": "hover", "dots": "fine", "size": "L", "bgdot": "S", "shdot": "S", "colour": "orange", "motion": "calm"}, "contact": {"on": 1, "shape": "sparkle", "layout": "full", "effect": "hover", "size": "M", "bgdot": "S", "shdot": "S", "colour": "orange", "motion": "calm", "dots": "halftone"}}};window.XM_LOCK=false;</script>
 <style>
 #xm-layer{position:absolute;left:0;top:0;width:100%;height:0;pointer-events:none;z-index:5}
 #xm-layer canvas{position:absolute;display:block}
@@ -192,9 +193,9 @@ function secByText(t){const h=[...document.querySelectorAll('h1,h2')].find(h=>h.
 const BASE={on:1,shape:'sparkle',dots:'halftone',colour:'orange',motion:'calm',layout:'side',effect:'hover',bgdot:'S',shdot:'M',size:'M'};
 const DEFS={contact:{on:1,shape:'sparkle',dots:'halftone',colour:'orange',motion:'calm',layout:'full',effect:'hover'},hero:{on:1},statement:{on:1}};
 const DEFPAGE={index:{statement:1,contact:1},'x-brand':{statement:0,contact:1},'x-global':{statement:0,contact:1},'x-consulting':{statement:0,contact:1},team:{hero:1,contact:0}};
-let S;try{S=JSON.parse(localStorage.getItem('xm-picks3'))}catch(e){}S=S||{};
+const LOCK=!!window.XM_LOCK;let S;if(!LOCK){try{S=JSON.parse(localStorage.getItem('xm-picks3'))}catch(e){}}S=S||JSON.parse(JSON.stringify(window.XM_PRESET||{}));
 function cfg(page,id){S[page]=S[page]||{};let c=S[page][id];if(!c||typeof c!=='object'){c=Object.assign({},BASE,DEFS[id]||{});c.on=(DEFPAGE[page]||{})[id]?1:0;S[page][id]=c;}for(const k in BASE)if(c[k]===undefined)c[k]=(DEFS[id]||{})[k]??BASE[k];return c;}
-function save(){try{localStorage.setItem('xm-picks3',JSON.stringify(S))}catch(e){}}
+function save(){if(LOCK)return;try{localStorage.setItem('xm-picks3',JSON.stringify(S))}catch(e){}}
 let SEL=0;
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -315,7 +316,7 @@ P.innerHTML=`<div class="xm-hd"><b>Motion options</b><span id="xm-tg">preview on
 </div>
 <div class="xm-note">Each section keeps its own settings. Move your mouse over the dots to play with them.</div>
 <button type="button" class="xm-go" id="xm-copy">Copy my choices</button><textarea id="xm-out" readonly></textarea></div>`;
-document.body.appendChild(P);
+if(!LOCK)document.body.appendChild(P);
 function paint(){const tg=P.querySelector('#xm-tg');if(tg)tg.textContent=P.classList.contains('xm-min')?'show':'preview only · hide';
   const C=cfg(PAGE,SLOTS[SEL].id);P.querySelectorAll('.xm-tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.i===SEL));
   P.querySelectorAll('.xm-seg[data-k]').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(C[s.dataset.k])===b.dataset.v)));
