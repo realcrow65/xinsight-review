@@ -152,6 +152,7 @@ __comp=new Component({});__render();__comp.componentDidMount&&__comp.componentDi
 <style>
 #xm-layer{position:absolute;left:0;top:0;width:100%;height:0;pointer-events:none;z-index:5}
 #xm-layer canvas{position:absolute;display:block}
+.xm-sec .v3-grid > *{border-top:0 !important}
 .xm-full{position:relative}
 .xm-full > *:not(canvas){position:relative;z-index:1}
 .xm-narrow{grid-column:4 / span 5 !important}
@@ -231,7 +232,7 @@ function narrow(sec,kind,on){sec.querySelectorAll('.xm-narrow,.xm-nt').forEach(e
   if(kind==='hero')return;const C=cols(sec);if(!C)return;const mw=(C.cw+C.gap)*5-C.gap;headBlock(sec).forEach(e=>{e.classList.add('xm-nt');e.style.maxWidth=mw+'px'});}
 function hex(h){const n=parseInt(h.slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255].join();}
 function drop(p){if(p.c){p.c.remove();p.c=null;}p.key='';if(p.sec)p.sec.classList.remove('xm-full');}
-function build(p){const sec=p.slot.find();if(!sec)return;if(p.c&&(!p.c.isConnected||p.sec!==sec))p.key='';p.sec=sec;const C=cfg(PAGE,p.slot.id);
+function build(p){const sec=p.slot.find();if(!sec)return;sec.classList.add('xm-sec');if(p.c&&(!p.c.isConnected||p.sec!==sec))p.key='';p.sec=sec;const C=cfg(PAGE,p.slot.id);
   const on=!!C.on&&innerWidth>=900,full=C.layout==='full';
   narrow(sec,p.slot.id,on&&!full);
   if(!on){drop(p);return;}
