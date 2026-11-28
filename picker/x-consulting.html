@@ -153,6 +153,8 @@ __comp=new Component({});__render();__comp.componentDidMount&&__comp.componentDi
 <style>
 #xm-layer{position:absolute;left:0;top:0;width:100%;height:0;pointer-events:none;z-index:5}
 #xm-layer canvas{position:absolute;display:block}
+.xm-full{position:relative}
+.xm-full > *:not(canvas){position:relative;z-index:1}
 .xm-narrow{grid-column:4 / span 5 !important}
 #xm-panel{position:fixed;left:16px;bottom:16px;z-index:2147483000;width:300px;background:rgba(11,15,19,.96);border:1px solid #2A3640;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5);color:#F4F3EE;font:13px/1.35 'Inter Tight',Inter,system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #xm-panel *{box-sizing:border-box}
@@ -164,6 +166,7 @@ __comp=new Component({});__render();__comp.componentDidMount&&__comp.componentDi
 #xm-panel.xm-min{width:auto}
 #xm-panel label.xm-l{display:block;font:11px 'Fragment Mono',ui-monospace,monospace;letter-spacing:.02em;color:#8A949C;margin-bottom:6px}
 #xm-panel .xm-seg{display:flex;flex-wrap:wrap;gap:4px}
+#xm-panel .xm-seg.xm-tabs button{white-space:normal}
 #xm-panel .xm-seg button{flex:1 1 auto;background:transparent;border:1px solid #2A3640;color:#C9CED2;border-radius:6px;padding:6px 8px;font:12px 'Inter Tight',Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 #xm-panel .xm-seg button:hover{border-color:#4A5660;color:#fff}
 #xm-panel .xm-seg button.on{background:#F15025;border-color:#F15025;color:#0B0F13;font-weight:600}
@@ -186,10 +189,13 @@ const SLOTS={
   team:[{id:'hero',name:'Page header',find:()=>document.getElementById('top')},{id:'contact',name:'Orange contact section',find:()=>document.getElementById('contact')}]
 }[PAGE]||[{id:'contact',name:'Orange contact section',find:()=>document.getElementById('contact')}];
 function secByText(t){const h=[...document.querySelectorAll('h1,h2')].find(h=>h.textContent.includes(t));return h&&h.closest('section')}
-const DEF={shape:'sparkle',dots:'halftone',colour:'orange',motion:'calm',slots:{index:{statement:1,contact:1},'x-brand':{statement:0,contact:1},'x-global':{statement:0,contact:1},'x-consulting':{statement:0,contact:1},team:{hero:1,contact:0}}};
-let S;try{S=JSON.parse(localStorage.getItem('xm-picks'))}catch(e){}
-S=Object.assign({},DEF,S||{});S.slots=Object.assign({},DEF.slots,S.slots||{});
-function save(){try{localStorage.setItem('xm-picks',JSON.stringify(S))}catch(e){}}
+const BASE={on:1,shape:'sparkle',dots:'halftone',colour:'orange',motion:'calm',layout:'side'};
+const DEFS={contact:{on:1,shape:'x',dots:'halftone',colour:'orange',motion:'calm',layout:'full'},hero:{on:1},statement:{on:1}};
+const DEFPAGE={index:{statement:1,contact:1},'x-brand':{statement:0,contact:1},'x-global':{statement:0,contact:1},'x-consulting':{statement:0,contact:1},team:{hero:1,contact:0}};
+let S;try{S=JSON.parse(localStorage.getItem('xm-picks2'))}catch(e){}S=S||{};
+function cfg(page,id){S[page]=S[page]||{};let c=S[page][id];if(!c||typeof c!=='object'){c=Object.assign({},BASE,DEFS[id]||{});c.on=(DEFPAGE[page]||{})[id]?1:0;S[page][id]=c;}return c;}
+function save(){try{localStorage.setItem('xm-picks2',JSON.stringify(S))}catch(e){}}
+let SEL=0;
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- shapes ---------- */
@@ -224,31 +230,52 @@ function zone(sec,kind){const C=cols(sec);if(!C)return null;const {r,gap,cw}=C,x
 function narrow(sec,kind,on){sec.querySelectorAll('.xm-narrow,.xm-nt').forEach(e=>{e.classList.remove('xm-narrow','xm-nt');e.style.maxWidth=''});if(!on)return;
   if(kind==='contact'){const t=sec.querySelector('.v3-grid > div:nth-child(2)');if(t)t.classList.add('xm-narrow');return;}
   if(kind==='hero')return;const C=cols(sec);if(!C)return;const mw=(C.cw+C.gap)*5-C.gap;headBlock(sec).forEach(e=>{e.classList.add('xm-nt');e.style.maxWidth=mw+'px'});}
-function build(p){const sec=p.slot.find();if(!sec)return;
-  const on=!!(S.slots[PAGE]||{})[p.slot.id]&&innerWidth>=900;
-  narrow(sec,p.slot.id,on);
-  if(!on){if(p.c){p.c.remove();p.c=null;}p.key='';return;}
-  const z=zone(sec,p.slot.id);if(!z)return;const bg=getComputedStyle(sec).backgroundColor;const onOrange=/241, 80, 37/.test(bg);
-  const key=[z.x|0,z.y|0,z.w|0,S.shape,S.dots,S.colour,onOrange].join();if(key===p.key)return;p.key=key;
-  if(!p.c){p.c=document.createElement('canvas');layer.appendChild(p.c);p.g=p.c.getContext('2d');}
-  const DPR=Math.min(devicePixelRatio||1,2),W=Math.round(z.w),H=Math.round(z.h);Object.assign(p.c.style,{left:z.x+'px',top:z.y+'px',width:W+'px',height:H+'px'});p.c.width=W*DPR;p.c.height=H*DPR;p.g.setTransform(DPR,0,0,DPR,0,0);
-  Object.assign(p,{W,H,z,onOrange});const U=Math.min(W,H)*.84,bx=(W-U)/2,by=(H-U)/2;
-  const A=byAngle(sample(mask(W,H,g=>drawSparkle(g,bx,by,U)),W,H,S.dots,U)),B=byAngle(sample(mask(W,H,g=>drawX(g,bx,by,U)),W,H,S.dots,U));
-  const src=S.shape==='x'?B:A,dst=S.shape==='morph'?B:src,N=Math.max(src.length,dst.length);p.dots=[];
-  for(let i=0;i<N;i++){const a=src[Math.floor(i*src.length/N)],b=dst[Math.floor(i*dst.length/N)],ang=Math.random()*6.283,rr=U*(.35+Math.random()*.5);
-    p.dots.push({ax:a[0],ay:a[1],ar:a[2],bx:b[0],by:b[1],br:b[2],sx:W/2+Math.cos(ang)*rr,sy:H/2+Math.sin(ang)*rr,d:Math.random()*.4,ph:Math.random()*6.283});}
-  p.col=onOrange?'11,15,19':hex(S.colour==='page'?PILLAR:'#F15025');p.seen=false;}
 function hex(h){const n=parseInt(h.slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255].join();}
-function layout(){pieces.forEach(build)}
+function drop(p){if(p.c){p.c.remove();p.c=null;}p.key='';if(p.sec)p.sec.classList.remove('xm-full');}
+function build(p){const sec=p.slot.find();if(!sec)return;if(p.c&&(!p.c.isConnected||p.sec!==sec))p.key='';p.sec=sec;const C=cfg(PAGE,p.slot.id);
+  const on=!!C.on&&innerWidth>=900,full=C.layout==='full';
+  narrow(sec,p.slot.id,on&&!full);
+  if(!on){drop(p);return;}
+  const bg=getComputedStyle(sec).backgroundColor,onOrange=/241, 80, 37/.test(bg);
+  let z;if(full){const r=sec.getBoundingClientRect();z={x:r.left+scrollX,y:r.top+scrollY,w:r.width,h:r.height};}else z=zone(sec,p.slot.id);if(!z)return;
+  const key=[z.x|0,z.y|0,z.w|0,z.h|0,C.shape,C.dots,C.colour,C.layout,onOrange].join();if(key===p.key)return;
+  drop(p);p.key=key;p.c=document.createElement('canvas');p.g=p.c.getContext('2d');
+  const DPR=Math.min(devicePixelRatio||1,2),W=Math.round(z.w),H=Math.round(z.h);
+  if(full){sec.classList.add('xm-full');Object.assign(p.c.style,{position:'absolute',left:'0',top:'0',width:W+'px',height:H+'px',zIndex:'0',pointerEvents:'none'});sec.insertBefore(p.c,sec.firstChild);}
+  else{Object.assign(p.c.style,{left:z.x+'px',top:z.y+'px',width:W+'px',height:H+'px'});layer.appendChild(p.c);}
+  p.c.width=W*DPR;p.c.height=H*DPR;p.g.setTransform(DPR,0,0,DPR,0,0);
+  Object.assign(p,{W,H,z,onOrange,full,C});p.col=onOrange?'11,15,19':hex(C.colour==='page'?PILLAR:'#F15025');p.seen=false;
+  if(full)buildFull(p);else buildSide(p);}
+function buildSide(p){const {W,H,C}=p,U=Math.min(W,H)*.84,bx=(W-U)/2,by=(H-U)/2;
+  const A=byAngle(sample(mask(W,H,g=>drawSparkle(g,bx,by,U)),W,H,C.dots,U)),B=byAngle(sample(mask(W,H,g=>drawX(g,bx,by,U)),W,H,C.dots,U));
+  const src=C.shape==='x'?B:A,dst=C.shape==='morph'?B:src,N=Math.max(src.length,dst.length);p.dots=[];
+  for(let i=0;i<N;i++){const a=src[Math.floor(i*src.length/N)],b=dst[Math.floor(i*dst.length/N)],ang=Math.random()*6.283,rr=U*(.35+Math.random()*.5);
+    p.dots.push({ax:a[0],ay:a[1],ar:a[2],bx:b[0],by:b[1],br:b[2],sx:W/2+Math.cos(ang)*rr,sy:H/2+Math.sin(ang)*rr,d:Math.random()*.4,ph:Math.random()*6.283});}}
+/* full background: a fixed grid of dots across the whole section; the shape shows through dot size */
+function buildFull(p){const {W,H,C}=p,sp={fine:9,bold:22,halftone:15,outline:13}[C.dots],U=Math.min(H*1.02,W*.44),bx=W-U*.92,by=H*.5-U/2;
+  const mA=mask(W,H,g=>drawSparkle(g,bx,by,U)),mB=mask(W,H,g=>drawX(g,bx,by,U));
+  const val=(m)=>{if(C.dots==='halftone')return blur(m,W,H,Math.round(sp*1.6));if(C.dots==='outline'){const e=Math.max(3,Math.round(U*.01)),o=new Float32Array(W*H);for(let y=e;y<H-e;y++)for(let x=e;x<W-e;x++){const i=y*W+x;if(m[i]>.5&&(m[i-e]<.5||m[i+e]<.5||m[i-e*W]<.5||m[i+e*W]<.5))o[i]=1;}return blur(o,W,H,Math.round(sp*.45));}return m;};
+  const vA=val(mA),vB=val(mB);p.dots=[];p.sp=sp;
+  for(let y=sp/2;y<H;y+=sp)for(let x=sp/2;x<W;x+=sp){const i=(y|0)*W+(x|0);p.dots.push({x,y,a:vA[i],b:vB[i],d:Math.random()*.35+(x/W)*.5,ph:Math.random()*6.283});}}
 const T0=performance.now();
-function frame(){const now=performance.now(),t=(now-T0)/1000,calm=S.motion==='calm';
-  for(const p of pieces){if(!p.c)continue;const g=p.g,W=p.W,H=p.H;
+function morphK(C,t,d,calm){if(C.shape!=='morph'||REDUCED)return C.shape==='x'?1:0;const cyc=calm?14:9,c=t%cyc,a=cyc*.42,tr=cyc*.12;
+  if(c<a)return 0;if(c<a+tr+.4)return ease(Math.min(1,Math.max(0,(c-a-d)/tr)));if(c<cyc-tr-.4)return 1;return 1-ease(Math.min(1,Math.max(0,(c-(cyc-tr-.4)-d)/tr)));}
+function frame(){const now=performance.now(),t=(now-T0)/1000;
+  for(const p of pieces){if(!p.c)continue;const g=p.g,W=p.W,H=p.H,C=p.C,calm=C.motion==='calm';
     const vis=p.z.y<scrollY+innerHeight&&p.z.y+H>scrollY;if(!vis)continue;
-    if(!p.seen&&p.z.y<scrollY+innerHeight*.8){p.seen=true;p.t0=now;}
-    const asm=REDUCED?1:p.seen?Math.min(1,(now-p.t0)/1800):0;
+    if(!p.seen&&p.z.y<scrollY+innerHeight*.75){p.seen=true;p.t0=now;}
+    const asm=REDUCED?1:p.seen?Math.min(1,(now-p.t0)/(p.full?2400:1800)):0;
     const mx=mouse.x-p.z.x,my=mouse.y-p.z.y;g.clearRect(0,0,W,H);
-    const cyc=calm?14:9,c=REDUCED||S.shape!=='morph'?0:t%cyc;
-    for(const d of p.dots){let k=0;if(S.shape==='morph'){const a=cyc*.42,tr=cyc*.12;if(c<a)k=0;else if(c<a+tr+.4)k=ease(Math.min(1,Math.max(0,(c-a-d.d)/tr)));else if(c<cyc-tr-.4)k=1;else k=1-ease(Math.min(1,Math.max(0,(c-(cyc-tr-.4)-d.d)/tr)));}
+    if(p.full){const sp=p.sp,maxR={fine:2.2,bold:sp*.36,halftone:sp*.44,outline:3}[C.dots],base=p.onOrange?.11:.09,R=calm?160:230;
+      for(const d of p.dots){const k=C.shape==='morph'?morphK(C,t,d.d*.6,calm):(C.shape==='x'?1:0);let v=d.a+(d.b-d.a)*k;
+        const e=ease(Math.min(1,Math.max(0,asm*1.6-d.d)));v*=e;
+        const dm=Math.hypot(d.x-mx,d.y-my),near=dm<R?Math.pow(1-dm/R,2):0;
+        const wave=REDUCED?0:(Math.sin(t*(calm?.55:1)-(d.x+d.y*.6)*.006)*.5+.5);
+        let r=.85+v*maxR+near*(calm?1.4:2.4),al=base+v*(p.onOrange?.3:.45)+wave*.05+near*.18;
+        if(C.dots!=='halftone'&&v<.5){r=.85+near*(calm?1.4:2.4);al=base+wave*.06+near*.25;if(v>.04&&C.dots==='outline'){r+=v*maxR;al+=v*.4;}}
+        g.fillStyle=`rgba(${p.col},${Math.min(.95,al)})`;g.beginPath();g.arc(d.x,d.y,r,0,6.283);g.fill();}
+      continue;}
+    for(const d of p.dots){const k=C.shape==='morph'?morphK(C,t,d.d,calm):0;
       let x=d.ax+(d.bx-d.ax)*k,y=d.ay+(d.by-d.ay)*k,r=d.ar+(d.br-d.ar)*k;const mid=Math.sin(Math.PI*k);
       const amp=REDUCED?0:(calm?.6:1.4)+mid*8;x+=Math.sin(d.ph+t*.9)*amp;y+=Math.cos(d.ph*1.7+t*.7)*amp;
       const e=ease(Math.min(1,Math.max(0,asm*1.4-d.d)));x=d.sx+(x-d.sx)*e;y=d.sy+(y-d.sy)*e;
@@ -257,30 +284,38 @@ function frame(){const now=performance.now(),t=(now-T0)/1000,calm=S.motion==='ca
       let al=p.onOrange?.28+.22*wave+.45*near:.55+.3*wave+.15*near;al*=e;
       g.fillStyle=`rgba(${p.col},${al})`;g.beginPath();g.arc(x,y,r*(1+near*.35),0,6.283);g.fill();}}
   requestAnimationFrame(frame);}
+function layout(){pieces.forEach(build)}
 
 /* ---------- panel ---------- */
 const P=document.createElement('div');P.id='xm-panel';
 const seg=(k,opts)=>`<div class="xm-seg" data-k="${k}">${opts.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('')}</div>`;
 P.innerHTML=`<div class="xm-hd"><b>Motion options</b><span id="xm-tg">preview only · hide</span></div><div class="xm-bd">
+<div><label class="xm-l">Section on this page</label><div class="xm-seg xm-tabs">${SLOTS.map((s,i)=>`<button type="button" data-i="${i}">${s.name}</button>`).join('')}</div></div>
+<div><label class="xm-l">Animation here</label>${seg('on',[['1','On'],['0','Off']])}</div>
+<div class="xm-opts">
+<div><label class="xm-l">Layout</label>${seg('layout',[['side','Beside the text'],['full','Full background']])}</div>
 <div><label class="xm-l">Shape</label>${seg('shape',[['sparkle','AI sparkle'],['x','Logo X'],['morph','Sparkle to X']])}</div>
 <div><label class="xm-l">Dot style</label>${seg('dots',[['halftone','Halftone'],['outline','Outline'],['bold','Bold dots'],['fine','Fine dots']])}</div>
-<div><label class="xm-l">Colour on dark sections</label>${seg('colour',[['orange','xInsight orange'],['page','Page colour']])}</div>
+<div class="xm-colrow"><label class="xm-l">Colour</label>${seg('colour',[['orange','xInsight orange'],['page','Page colour']])}</div>
 <div><label class="xm-l">Movement</label>${seg('motion',[['calm','Calm'],['lively','Lively']])}</div>
-<div><label class="xm-l">On this page</label><div id="xm-slots"></div></div>
-<div class="xm-note">Choices carry over to every page. Move your mouse over a shape to play with it.</div>
+</div>
+<div class="xm-note">Each section keeps its own settings. Move your mouse over the dots to play with them.</div>
 <button type="button" class="xm-go" id="xm-copy">Copy my choices</button><textarea id="xm-out" readonly></textarea></div>`;
 document.body.appendChild(P);
-function paint(){const tg=P.querySelector('#xm-tg');if(tg)tg.textContent=P.classList.contains('xm-min')?'show':'preview only · hide';P.querySelectorAll('.xm-seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',S[s.dataset.k]===b.dataset.v)));
-  P.querySelector('#xm-slots').innerHTML=SLOTS.map(s=>`<label class="xm-chk"><input type="checkbox" data-s="${s.id}" ${(S.slots[PAGE]||{})[s.id]?'checked':''}>${s.name}</label>`).join('');}
-P.addEventListener('click',e=>{const b=e.target.closest('.xm-seg button');if(b){S[b.parentNode.dataset.k]=b.dataset.v;save();paint();pieces.forEach(p=>p.key='');layout();}
+function paint(){const tg=P.querySelector('#xm-tg');if(tg)tg.textContent=P.classList.contains('xm-min')?'show':'preview only · hide';
+  const C=cfg(PAGE,SLOTS[SEL].id);P.querySelectorAll('.xm-tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.i===SEL));
+  P.querySelectorAll('.xm-seg[data-k]').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(C[s.dataset.k])===b.dataset.v)));
+  P.querySelector('.xm-opts').style.display=C.on?'grid':'none';P.querySelector('.xm-opts').style.gap='12px';
+  const onOr=SLOTS[SEL].id==='contact';P.querySelector('.xm-colrow').style.display=onOr?'none':'block';}
+P.addEventListener('click',e=>{const tab=e.target.closest('.xm-tabs button');if(tab){SEL=+tab.dataset.i;paint();const sec=SLOTS[SEL].find();if(sec)scrollTo({top:sec.getBoundingClientRect().top+scrollY-40,behavior:'smooth'});return;}
+  const b=e.target.closest('.xm-seg[data-k] button');if(b){const C=cfg(PAGE,SLOTS[SEL].id),k=b.parentNode.dataset.k;C[k]=k==='on'?+b.dataset.v:b.dataset.v;save();paint();const pc=pieces[SEL];pc.key='';build(pc);pc.seen=false;return;}
   if(e.target.closest('.xm-hd')){P.classList.toggle('xm-min');try{localStorage.setItem('xm-min',P.classList.contains('xm-min')?1:0)}catch(_){}paint();}
-  if(e.target.id==='xm-copy'){const L={sparkle:'AI sparkle',x:'Logo X',morph:'Sparkle to X',halftone:'Halftone',outline:'Outline',bold:'Bold dots',fine:'Fine dots',orange:'xInsight orange',page:'Page colour',calm:'Calm',lively:'Lively'};
-    const names={index:'Home','x-brand':'xBrand','x-global':'xGlobal','x-consulting':'xConsulting',team:'Team'};
-    const pl=Object.keys(names).map(k=>{const on=Object.entries(S.slots[k]||{}).filter(([,v])=>v).map(([id])=>id==='contact'?'contact':id==='hero'?'header':'statement');return names[k]+': '+(on.length?on.join(' + '):'none')}).join('\n');
-    const txt=`motion picks\nshape: ${L[S.shape]}\ndots: ${L[S.dots]}\ncolour: ${L[S.colour]}\nmovement: ${L[S.motion]}\n${pl}`;
+  if(e.target.id==='xm-copy'){const L={sparkle:'AI sparkle',x:'Logo X',morph:'Sparkle to X',halftone:'halftone',outline:'outline',bold:'bold dots',fine:'fine dots',orange:'orange',page:'page colour',calm:'calm',lively:'lively',side:'beside the text',full:'full background'};
+    const names={index:['Home',{statement:'value statement',contact:'contact'}],'x-brand':['xBrand',{statement:'closing statement',contact:'contact'}],'x-global':['xGlobal',{statement:'global reach',contact:'contact'}],'x-consulting':['xConsulting',{statement:'how we do it',contact:'contact'}],team:['Team',{hero:'header',contact:'contact'}]};
+    const lines=[];for(const pg in names){const [nm,sl]=names[pg];for(const id in sl){const c=cfg(pg,id);lines.push(`${nm} ${sl[id]}: `+(c.on?[L[c.shape],L[c.dots],L[c.layout],id==='contact'?null:L[c.colour],L[c.motion]].filter(Boolean).join(', '):'off'));}}
+    const txt='motion picks\n'+lines.join('\n');
     const o=P.querySelector('#xm-out');o.value=txt;o.style.display='block';o.select();
-    const b=P.querySelector('#xm-copy');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{b.textContent='Copied. Paste it in WhatsApp'}).catch(()=>{try{document.execCommand('copy');b.textContent='Copied. Paste it in WhatsApp'}catch(_){b.textContent='Select the text below and copy'}});}});
-P.addEventListener('change',e=>{const i=e.target.closest('input[data-s]');if(!i)return;(S.slots[PAGE]=S.slots[PAGE]||{})[i.dataset.s]=i.checked?1:0;save();layout();});
+    const bt=P.querySelector('#xm-copy');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{bt.textContent='Copied. Paste it in WhatsApp'}).catch(()=>{try{document.execCommand('copy');bt.textContent='Copied. Paste it in WhatsApp'}catch(_){bt.textContent='Select the text below and copy'}});}});
 try{if(localStorage.getItem('xm-min')==='1')P.classList.add('xm-min')}catch(_){}
 paint();
 function start(){if(!document.getElementById('contact'))return setTimeout(start,100);layout();requestAnimationFrame(frame);setInterval(layout,600);addEventListener('resize',layout);}
