@@ -190,12 +190,12 @@ const SLOTS={
   team:[{id:'hero',name:'Page header',find:()=>document.getElementById('top')},{id:'contact',name:'Orange contact section',find:()=>document.getElementById('contact')}]
 }[PAGE]||[{id:'contact',name:'Orange contact section',find:()=>document.getElementById('contact')}];
 function secByText(t){const h=[...document.querySelectorAll('h1,h2')].find(h=>h.textContent.includes(t));return h&&h.closest('section')}
-const BASE={on:1,shape:'sparkle',dots:'halftone',colour:'orange',motion:'calm',layout:'side'};
-const DEFS={contact:{on:1,shape:'x',dots:'halftone',colour:'orange',motion:'calm',layout:'full'},hero:{on:1},statement:{on:1}};
+const BASE={on:1,shape:'sparkle',dots:'halftone',colour:'orange',motion:'calm',layout:'side',effect:'hover',bgdot:'S',shdot:'M',size:'M'};
+const DEFS={contact:{on:1,shape:'sparkle',dots:'halftone',colour:'orange',motion:'calm',layout:'full',effect:'hover'},hero:{on:1},statement:{on:1}};
 const DEFPAGE={index:{statement:1,contact:1},'x-brand':{statement:0,contact:1},'x-global':{statement:0,contact:1},'x-consulting':{statement:0,contact:1},team:{hero:1,contact:0}};
-let S;try{S=JSON.parse(localStorage.getItem('xm-picks2'))}catch(e){}S=S||{};
-function cfg(page,id){S[page]=S[page]||{};let c=S[page][id];if(!c||typeof c!=='object'){c=Object.assign({},BASE,DEFS[id]||{});c.on=(DEFPAGE[page]||{})[id]?1:0;S[page][id]=c;}return c;}
-function save(){try{localStorage.setItem('xm-picks2',JSON.stringify(S))}catch(e){}}
+let S;try{S=JSON.parse(localStorage.getItem('xm-picks3'))}catch(e){}S=S||{};
+function cfg(page,id){S[page]=S[page]||{};let c=S[page][id];if(!c||typeof c!=='object'){c=Object.assign({},BASE,DEFS[id]||{});c.on=(DEFPAGE[page]||{})[id]?1:0;S[page][id]=c;}for(const k in BASE)if(c[k]===undefined)c[k]=(DEFS[id]||{})[k]??BASE[k];return c;}
+function save(){try{localStorage.setItem('xm-picks3',JSON.stringify(S))}catch(e){}}
 let SEL=0;
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -239,7 +239,7 @@ function build(p){const sec=p.slot.find();if(!sec)return;if(p.c&&(!p.c.isConnect
   if(!on){drop(p);return;}
   const bg=getComputedStyle(sec).backgroundColor,onOrange=/241, 80, 37/.test(bg);
   let z;if(full){const r=sec.getBoundingClientRect();z={x:r.left+scrollX,y:r.top+scrollY,w:r.width,h:r.height};}else z=zone(sec,p.slot.id);if(!z)return;
-  const key=[z.x|0,z.y|0,z.w|0,z.h|0,C.shape,C.dots,C.colour,C.layout,onOrange].join();if(key===p.key)return;
+  const key=[z.x|0,z.y|0,z.w|0,z.h|0,C.shape,C.dots,C.colour,C.layout,C.effect,C.bgdot,C.shdot,C.size,onOrange].join();if(key===p.key)return;
   drop(p);p.key=key;p.c=document.createElement('canvas');p.g=p.c.getContext('2d');
   const DPR=Math.min(devicePixelRatio||1,2),W=Math.round(z.w),H=Math.round(z.h);
   if(full){sec.classList.add('xm-full');Object.assign(p.c.style,{position:'absolute',left:'0',top:'0',width:W+'px',height:H+'px',zIndex:'0',pointerEvents:'none'});sec.insertBefore(p.c,sec.firstChild);}
@@ -247,17 +247,35 @@ function build(p){const sec=p.slot.find();if(!sec)return;if(p.c&&(!p.c.isConnect
   p.c.width=W*DPR;p.c.height=H*DPR;p.g.setTransform(DPR,0,0,DPR,0,0);
   Object.assign(p,{W,H,z,onOrange,full,C});p.col=onOrange?'11,15,19':hex(C.colour==='page'?PILLAR:'#F15025');p.seen=false;
   if(full)buildFull(p);else buildSide(p);}
-function buildSide(p){const {W,H,C}=p,U=Math.min(W,H)*.84,bx=(W-U)/2,by=(H-U)/2;
+const SZ={S:.72,M:1,L:1.16},DM={S:.75,M:1,L:1.45},RR={S:1,M:1.5,L:2.3};
+function buildSide(p){const {W,H,C}=p,U=Math.min(W,H)*.84*SZ[C.size],bx=(W-U)/2,by=(H-U)/2;
   const A=byAngle(sample(mask(W,H,g=>drawSparkle(g,bx,by,U)),W,H,C.dots,U)),B=byAngle(sample(mask(W,H,g=>drawX(g,bx,by,U)),W,H,C.dots,U));
   const src=C.shape==='x'?B:A,dst=C.shape==='morph'?B:src,N=Math.max(src.length,dst.length);p.dots=[];
   for(let i=0;i<N;i++){const a=src[Math.floor(i*src.length/N)],b=dst[Math.floor(i*dst.length/N)],ang=Math.random()*6.283,rr=U*(.35+Math.random()*.5);
     p.dots.push({ax:a[0],ay:a[1],ar:a[2],bx:b[0],by:b[1],br:b[2],sx:W/2+Math.cos(ang)*rr,sy:H/2+Math.sin(ang)*rr,d:Math.random()*.4,ph:Math.random()*6.283});}}
-/* full background: a fixed grid of dots across the whole section; the shape shows through dot size */
-function buildFull(p){const {W,H,C}=p,sp={fine:9,bold:22,halftone:15,outline:13}[C.dots],U=Math.min(H*1.02,W*.44),bx=W-U*.92,by=H*.5-U/2;
-  const mA=mask(W,H,g=>drawSparkle(g,bx,by,U)),mB=mask(W,H,g=>drawX(g,bx,by,U));
-  const val=(m)=>{if(C.dots==='halftone')return blur(m,W,H,Math.round(sp*1.6));if(C.dots==='outline'){const e=Math.max(3,Math.round(U*.01)),o=new Float32Array(W*H);for(let y=e;y<H-e;y++)for(let x=e;x<W-e;x++){const i=y*W+x;if(m[i]>.5&&(m[i-e]<.5||m[i+e]<.5||m[i-e*W]<.5||m[i+e*W]<.5))o[i]=1;}return blur(o,W,H,Math.round(sp*.45));}return m;};
-  const vA=val(mA),vB=val(mB);p.dots=[];p.sp=sp;
-  for(let y=sp/2;y<H;y+=sp)for(let x=sp/2;x<W;x+=sp){const i=(y|0)*W+(x|0);p.dots.push({x,y,a:vA[i],b:vB[i],d:Math.random()*.35+(x/W)*.5,ph:Math.random()*6.283});}}
+/* full background: dots across the whole section; effects from the motion study */
+function buildFull(p){const {W,H,C}=p,rb=RR[C.bgdot],rs=RR[C.shdot],sp=Math.round(Math.max(11,4.6*Math.max(rb,rs)+5)),U=Math.min(H*.98,W*.42)*SZ[C.size],bx=W-U*({S:1.25,M:1.08,L:.92}[C.size]),by=H*.5-U/2;
+  const mA=mask(W,H,g=>drawSparkle(g,bx,by,U)),mB=mask(W,H,g=>drawX(g,bx,by,U));Object.assign(p,{sp,rb,rs,mA,mB});p.dots=[];
+  if(C.effect==='motion'){const n=Math.round(W*H/150*(1.3/((rb+rs)/2))**.6);for(let k=0;k<2;k++)for(let i=0;i<n;i++)p.dots.push({x:Math.random()*W,y:Math.random()*H,layer:k});return;}
+  let vA=mA,vB=mB;if(C.effect==='halftone'){vA=blur(mA,W,H,Math.round(sp*1.6));vB=blur(mB,W,H,Math.round(sp*1.6));}
+  for(let y=sp/2;y<H;y+=sp)for(let x=sp/2;x<W;x+=sp){const i=(y|0)*W+(x|0);p.dots.push({x,y,a:vA[i],b:vB[i],d:Math.random()*.35+(x/W)*.5,h:0,ph:Math.random()*6.283});}}
+function drawFull(p,t,asm,mx,my){const {g,W,H,C,sp,rb,rs}=p,calm=C.motion==='calm',dk=p.onOrange;
+  const bgc=dk?'11,15,19':'138,148,156',shc=p.col;
+  if(C.effect==='motion'){const sh=k=>{return k<.5?p.mA:p.mB};const kk=C.shape==='morph'?morphK(C,t,0,calm):(C.shape==='x'?1:0);const m=kk<.5?p.mA:p.mB,sc=calm?.7:1.2;
+    for(const d of p.dots){const vx=(d.layer?26:-18)*sc,vy=(d.layer?-32:10)*sc;let x=(d.x+vx*t)%W,y=(d.y+vy*t)%H;if(x<0)x+=W;if(y<0)y+=H;
+      const inside=m[(y|0)*W+(x|0)]>.5;if(inside!==!!d.layer)continue;const dm=Math.hypot(x-mx,y-my),near=Math.max(0,1-dm/170);
+      const al=(inside?(dk?.55:.6):(dk?.24:.3))+near*(dk?.3:.35);g.fillStyle=`rgba(${inside?shc:bgc},${Math.min(.95,al*asm)})`;const r=(inside?rs:rb)*1.15;g.beginPath();g.arc(x,y,r,0,6.283);g.fill();}
+    return;}
+  const R=calm?190:260;
+  for(const d of p.dots){const k=C.shape==='morph'?morphK(C,t,d.d*.6,calm):(C.shape==='x'?1:0);let v=d.a+(d.b-d.a)*k;const e=ease(Math.min(1,Math.max(0,asm*1.6-d.d)));v*=e;
+    const dm=Math.hypot(d.x-mx,d.y-my),near=dm<R?1-dm/R:0;
+    if(C.effect==='halftone'){const wave=REDUCED?0:(Math.sin(t*(calm?.55:1)-(d.x+d.y*.6)*.006)*.5+.5);const r=rb*.8+v*(sp*.45*(rs/1.5))+near*near*(calm?1.4:2.4);
+      const al=(dk?.12:.1)+v*(dk?.32:.5)+wave*.05+near*near*.2;g.fillStyle=`rgba(${v>.15?shc:bgc},${Math.min(.95,al)})`;g.beginPath();g.arc(d.x,d.y,Math.min(r,sp*.5),0,6.283);g.fill();continue;}
+    /* lights up on hover */
+    const inn=v>.5,auto=REDUCED?.5:(Math.sin(t*(calm?.8:1.3)-d.x*.004)*.5+.5)*.4,tg=inn?Math.max(near,auto):0;d.h+=(tg-d.h)*.12;
+    const lift=inn?d.h*(calm?3:5):0,r=inn?rs*(1+d.h*.55):rb;
+    const al=inn?(dk?.42+d.h*.5:.45+d.h*.5):(dk?.17:.22)+near*(dk?.1:.16);
+    g.fillStyle=`rgba(${inn?shc:bgc},${al*(inn?1:Math.max(.3,e))})`;g.beginPath();g.arc(d.x,d.y-lift,r,0,6.283);g.fill();}}
 const T0=performance.now();
 function morphK(C,t,d,calm){if(C.shape!=='morph'||REDUCED)return C.shape==='x'?1:0;const cyc=calm?14:9,c=t%cyc,a=cyc*.42,tr=cyc*.12;
   if(c<a)return 0;if(c<a+tr+.4)return ease(Math.min(1,Math.max(0,(c-a-d)/tr)));if(c<cyc-tr-.4)return 1;return 1-ease(Math.min(1,Math.max(0,(c-(cyc-tr-.4)-d)/tr)));}
@@ -267,15 +285,7 @@ function frame(){const now=performance.now(),t=(now-T0)/1000;
     if(!p.seen&&p.z.y<scrollY+innerHeight*.75){p.seen=true;p.t0=now;}
     const asm=REDUCED?1:p.seen?Math.min(1,(now-p.t0)/(p.full?2400:1800)):0;
     const mx=mouse.x-p.z.x,my=mouse.y-p.z.y;g.clearRect(0,0,W,H);
-    if(p.full){const sp=p.sp,maxR={fine:2.2,bold:sp*.36,halftone:sp*.44,outline:3}[C.dots],base=p.onOrange?.11:.09,R=calm?160:230;
-      for(const d of p.dots){const k=C.shape==='morph'?morphK(C,t,d.d*.6,calm):(C.shape==='x'?1:0);let v=d.a+(d.b-d.a)*k;
-        const e=ease(Math.min(1,Math.max(0,asm*1.6-d.d)));v*=e;
-        const dm=Math.hypot(d.x-mx,d.y-my),near=dm<R?Math.pow(1-dm/R,2):0;
-        const wave=REDUCED?0:(Math.sin(t*(calm?.55:1)-(d.x+d.y*.6)*.006)*.5+.5);
-        let r=.85+v*maxR+near*(calm?1.4:2.4),al=base+v*(p.onOrange?.3:.45)+wave*.05+near*.18;
-        if(C.dots!=='halftone'&&v<.5){r=.85+near*(calm?1.4:2.4);al=base+wave*.06+near*.25;if(v>.04&&C.dots==='outline'){r+=v*maxR;al+=v*.4;}}
-        g.fillStyle=`rgba(${p.col},${Math.min(.95,al)})`;g.beginPath();g.arc(d.x,d.y,r,0,6.283);g.fill();}
-      continue;}
+    if(p.full){drawFull(p,t,asm,mx,my);continue;}
     for(const d of p.dots){const k=C.shape==='morph'?morphK(C,t,d.d,calm):0;
       let x=d.ax+(d.bx-d.ax)*k,y=d.ay+(d.by-d.ay)*k,r=d.ar+(d.br-d.ar)*k;const mid=Math.sin(Math.PI*k);
       const amp=REDUCED?0:(calm?.6:1.4)+mid*8;x+=Math.sin(d.ph+t*.9)*amp;y+=Math.cos(d.ph*1.7+t*.7)*amp;
@@ -283,7 +293,7 @@ function frame(){const now=performance.now(),t=(now-T0)/1000;
       const dx=x-mx,dy=y-my,dm=Math.hypot(dx,dy)||1,R=calm?90:130;let near=0;if(dm<R){near=1-dm/R;const f=near*(calm?10:18);x+=dx/dm*f;y+=dy/dm*f;}
       const wave=REDUCED?0:(Math.sin(t*(calm?.7:1.2)-(d.ax+d.ay)*.01)*.5+.5);
       let al=p.onOrange?.28+.22*wave+.45*near:.55+.3*wave+.15*near;al*=e;
-      g.fillStyle=`rgba(${p.col},${al})`;g.beginPath();g.arc(x,y,r*(1+near*.35),0,6.283);g.fill();}}
+      g.fillStyle=`rgba(${p.col},${al})`;g.beginPath();g.arc(x,y,r*DM[C.shdot]*(1+near*.35),0,6.283);g.fill();}}
   requestAnimationFrame(frame);}
 function layout(){pieces.forEach(build)}
 
@@ -296,7 +306,11 @@ P.innerHTML=`<div class="xm-hd"><b>Motion options</b><span id="xm-tg">preview on
 <div class="xm-opts">
 <div><label class="xm-l">Layout</label>${seg('layout',[['side','Beside the text'],['full','Full background']])}</div>
 <div><label class="xm-l">Shape</label>${seg('shape',[['sparkle','AI sparkle'],['x','Logo X'],['morph','Sparkle to X']])}</div>
-<div><label class="xm-l">Dot style</label>${seg('dots',[['halftone','Halftone'],['outline','Outline'],['bold','Bold dots'],['fine','Fine dots']])}</div>
+<div class="xm-full-only"><label class="xm-l">Effect</label>${seg('effect',[['hover','Lights up on hover'],['motion','Revealed by motion'],['halftone','Halftone']])}</div>
+<div class="xm-side-only"><label class="xm-l">Dot style</label>${seg('dots',[['halftone','Halftone'],['outline','Outline'],['bold','Bold dots'],['fine','Fine dots']])}</div>
+<div><label class="xm-l">Shape size</label>${seg('size',[['S','Small'],['M','Medium'],['L','Large']])}</div>
+<div class="xm-full-only"><label class="xm-l">Background dot size</label>${seg('bgdot',[['S','Small'],['M','Medium'],['L','Large']])}</div>
+<div><label class="xm-l">Shape dot size</label>${seg('shdot',[['S','Small'],['M','Medium'],['L','Large']])}</div>
 <div class="xm-colrow"><label class="xm-l">Colour</label>${seg('colour',[['orange','xInsight orange'],['page','Page colour']])}</div>
 <div><label class="xm-l">Movement</label>${seg('motion',[['calm','Calm'],['lively','Lively']])}</div>
 </div>
@@ -307,13 +321,13 @@ function paint(){const tg=P.querySelector('#xm-tg');if(tg)tg.textContent=P.class
   const C=cfg(PAGE,SLOTS[SEL].id);P.querySelectorAll('.xm-tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.i===SEL));
   P.querySelectorAll('.xm-seg[data-k]').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(C[s.dataset.k])===b.dataset.v)));
   P.querySelector('.xm-opts').style.display=C.on?'grid':'none';P.querySelector('.xm-opts').style.gap='12px';
-  const onOr=SLOTS[SEL].id==='contact';P.querySelector('.xm-colrow').style.display=onOr?'none':'block';}
+  const onOr=SLOTS[SEL].id==='contact';P.querySelector('.xm-colrow').style.display=onOr?'none':'block';P.querySelectorAll('.xm-full-only').forEach(e=>e.style.display=C.layout==='full'?'block':'none');P.querySelectorAll('.xm-side-only').forEach(e=>e.style.display=C.layout==='full'?'none':'block');}
 P.addEventListener('click',e=>{const tab=e.target.closest('.xm-tabs button');if(tab){SEL=+tab.dataset.i;paint();const sec=SLOTS[SEL].find();if(sec)scrollTo({top:sec.getBoundingClientRect().top+scrollY-40,behavior:'smooth'});return;}
   const b=e.target.closest('.xm-seg[data-k] button');if(b){const C=cfg(PAGE,SLOTS[SEL].id),k=b.parentNode.dataset.k;C[k]=k==='on'?+b.dataset.v:b.dataset.v;save();paint();const pc=pieces[SEL];pc.key='';build(pc);pc.seen=false;return;}
   if(e.target.closest('.xm-hd')){P.classList.toggle('xm-min');try{localStorage.setItem('xm-min',P.classList.contains('xm-min')?1:0)}catch(_){}paint();}
-  if(e.target.id==='xm-copy'){const L={sparkle:'AI sparkle',x:'Logo X',morph:'Sparkle to X',halftone:'halftone',outline:'outline',bold:'bold dots',fine:'fine dots',orange:'orange',page:'page colour',calm:'calm',lively:'lively',side:'beside the text',full:'full background'};
+  if(e.target.id==='xm-copy'){const L={sparkle:'AI sparkle',x:'Logo X',morph:'Sparkle to X',halftone:'halftone',outline:'outline',bold:'bold dots',fine:'fine dots',orange:'orange',page:'page colour',calm:'calm',lively:'lively',side:'beside the text',full:'full background',hover:'lights up on hover',motion:'revealed by motion'};const SZN={S:'small',M:'medium',L:'large'};
     const names={index:['Home',{statement:'value statement',contact:'contact'}],'x-brand':['xBrand',{statement:'closing statement',contact:'contact'}],'x-global':['xGlobal',{statement:'global reach',contact:'contact'}],'x-consulting':['xConsulting',{statement:'how we do it',contact:'contact'}],team:['Team',{hero:'header',contact:'contact'}]};
-    const lines=[];for(const pg in names){const [nm,sl]=names[pg];for(const id in sl){const c=cfg(pg,id);lines.push(`${nm} ${sl[id]}: `+(c.on?[L[c.shape],L[c.dots],L[c.layout],id==='contact'?null:L[c.colour],L[c.motion]].filter(Boolean).join(', '):'off'));}}
+    const lines=[];for(const pg in names){const [nm,sl]=names[pg];for(const id in sl){const c=cfg(pg,id);lines.push(`${nm} ${sl[id]}: `+(c.on?[L[c.shape],L[c.layout],c.layout==='full'?(c.effect==='halftone'?'halftone':L[c.effect]):L[c.dots],'shape '+SZN[c.size],c.layout==='full'?'background dots '+SZN[c.bgdot]:null,'shape dots '+SZN[c.shdot],id==='contact'?null:L[c.colour],L[c.motion]].filter(Boolean).join(', '):'off'));}}
     const txt='motion picks\n'+lines.join('\n');
     const o=P.querySelector('#xm-out');o.value=txt;o.style.display='block';o.select();
     const bt=P.querySelector('#xm-copy');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{bt.textContent='Copied. Paste it in WhatsApp'}).catch(()=>{try{document.execCommand('copy');bt.textContent='Copied. Paste it in WhatsApp'}catch(_){bt.textContent='Select the text below and copy'}});}});
