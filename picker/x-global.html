@@ -223,7 +223,7 @@ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
 /* ---------- layer ---------- */
 const layer=document.createElement('div');layer.id='xm-layer';document.body.appendChild(layer);
-let mouse={x:-1e4,y:-1e4};addEventListener('pointermove',e=>{mouse.x=e.pageX;mouse.y=e.pageY});document.addEventListener('pointerleave',()=>{mouse.x=mouse.y=-1e4});
+let mouse={x:-1e4,y:-1e4};addEventListener('pointermove',e=>{mouse.x=e.pageX;mouse.y=e.pageY});document.addEventListener('pointerleave',()=>{mouse.x=mouse.y=-1e4});const tch=e=>{const t=e.touches[0];if(t){mouse.x=t.pageX;mouse.y=t.pageY}};addEventListener('touchstart',tch,{passive:true});addEventListener('touchmove',tch,{passive:true});addEventListener('touchend',()=>setTimeout(()=>{mouse.x=mouse.y=-1e4},600),{passive:true});
 const pieces=SLOTS.map(s=>({slot:s,c:null,g:null,key:'',seen:false,t0:0}));
 function cols(sec){const grid=sec.querySelector('.v3-grid');if(!grid)return null;const r=grid.getBoundingClientRect(),gap=24,cw=(r.width-11*gap)/12;return {r,gap,cw};}
 function headBlock(sec){const h=sec.querySelector('h1,h2');if(!h)return [];const out=[h];let n=h.nextElementSibling;while(n&&out.length<4){if(/^(P|DIV)$/.test(n.tagName)&&n.textContent.trim().length>20&&!n.querySelector('a,img,svg,canvas')){out.push(n);break;}if(n.tagName!=='DIV'||n.children.length>0&&n.querySelector('a,img,svg')) break;n=n.nextElementSibling;}return out;}
@@ -236,15 +236,17 @@ function narrow(sec,kind,on){sec.querySelectorAll('.xm-narrow,.xm-nt').forEach(e
 function hex(h){const n=parseInt(h.slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255].join();}
 function drop(p){if(p.c){p.c.remove();p.c=null;}p.key='';if(p.sec)p.sec.classList.remove('xm-full');}
 function build(p){const sec=p.slot.find();if(!sec)return;sec.classList.add('xm-sec');if(p.c&&(!p.c.isConnected||p.sec!==sec))p.key='';p.sec=sec;const C=cfg(PAGE,p.slot.id);
-  const on=!!C.on&&innerWidth>=900,full=C.layout==='full';
-  narrow(sec,p.slot.id,on&&!full);
+  const MOB=innerWidth<900,on=!!C.on,full=C.layout==='full';
+  narrow(sec,p.slot.id,on&&!full&&!MOB);
   if(!on){drop(p);return;}
   const bg=getComputedStyle(sec).backgroundColor,onOrange=/241, 80, 37/.test(bg);
-  let z;if(full){const r=sec.getBoundingClientRect();z={x:r.left+scrollX,y:r.top+scrollY,w:r.width,h:r.height};}else z=zone(sec,p.slot.id);if(!z)return;
-  const key=[z.x|0,z.y|0,z.w|0,z.h|0,C.shape,C.dots,C.colour,C.layout,C.effect,C.bgdot,C.shdot,C.size,onOrange].join();if(key===p.key)return;
+  let z,inSec=full;const sr=sec.getBoundingClientRect();if(full){z={x:sr.left+scrollX,y:sr.top+scrollY,w:sr.width,h:sr.height};}
+  else if(MOB){inSec=true;const h0=sec.querySelector('h1,h2'),hr=h0?h0.getBoundingClientRect():sr,w=Math.round(Math.min(sr.width*.46,240)*({S:.8,M:1,L:1.15}[C.size]));z={x:sr.left+scrollX+sr.width-w-6,y:Math.max(sr.top+scrollY+8,hr.top+scrollY-w*.55),w,h:w};z.rx=sr.width-w-6;z.ry=z.y-(sr.top+scrollY);}
+  else z=zone(sec,p.slot.id);if(!z)return;
+  const key=[MOB,z.x|0,z.y|0,z.w|0,z.h|0,C.shape,C.dots,C.colour,C.layout,C.effect,C.bgdot,C.shdot,C.size,onOrange].join();if(key===p.key)return;
   drop(p);p.key=key;p.c=document.createElement('canvas');p.g=p.c.getContext('2d');
   const DPR=Math.min(devicePixelRatio||1,2),W=Math.round(z.w),H=Math.round(z.h);
-  if(full){sec.classList.add('xm-full');Object.assign(p.c.style,{position:'absolute',left:'0',top:'0',width:W+'px',height:H+'px',zIndex:'0',pointerEvents:'none'});sec.insertBefore(p.c,sec.firstChild);}
+  if(inSec){sec.classList.add('xm-full');Object.assign(p.c.style,{position:'absolute',left:(full?0:z.rx)+'px',top:(full?0:z.ry)+'px',width:W+'px',height:H+'px',zIndex:'0',pointerEvents:'none'});sec.insertBefore(p.c,sec.firstChild);}
   else{Object.assign(p.c.style,{left:z.x+'px',top:z.y+'px',width:W+'px',height:H+'px'});layer.appendChild(p.c);}
   p.c.width=W*DPR;p.c.height=H*DPR;p.g.setTransform(DPR,0,0,DPR,0,0);
   Object.assign(p,{W,H,z,onOrange,full,C});p.col=onOrange?'11,15,19':hex(C.colour==='page'?PILLAR:'#F15025');p.seen=false;
@@ -256,7 +258,7 @@ function buildSide(p){const {W,H,C}=p,U=Math.min(W,H)*.84*SZ[C.size],bx=(W-U)/2,
   for(let i=0;i<N;i++){const a=src[Math.floor(i*src.length/N)],b=dst[Math.floor(i*dst.length/N)],ang=Math.random()*6.283,rr=U*(.35+Math.random()*.5);
     p.dots.push({ax:a[0],ay:a[1],ar:a[2],bx:b[0],by:b[1],br:b[2],sx:W/2+Math.cos(ang)*rr,sy:H/2+Math.sin(ang)*rr,d:Math.random()*.4,ph:Math.random()*6.283});}}
 /* full background: dots across the whole section; effects from the motion study */
-function buildFull(p){const {W,H,C}=p,rb=RR[C.bgdot],rs=RR[C.shdot],sp=Math.round(Math.max(11,4.6*Math.max(rb,rs)+5)),U=Math.min(H*.98,W*.42)*SZ[C.size],bx=W-U*({S:1.25,M:1.08,L:.92}[C.size]),by=H*.5-U/2;
+function buildFull(p){const {W,H,C}=p,rb=RR[C.bgdot],rs=RR[C.shdot],sp=Math.round(Math.max(11,4.6*Math.max(rb,rs)+5)),MB=W<900,U=(MB?Math.min(H*.62,W*.8):Math.min(H*.98,W*.42))*SZ[C.size],bx0=W-U*(MB?{S:1.08,M:.98,L:.88}[C.size]:{S:1.25,M:1.08,L:.92}[C.size]),by0=H*.5-U/2;let bx=bx0,by=by0;if(MB){const h0=p.sec&&p.sec.querySelector('h1,h2');if(h0){by=h0.getBoundingClientRect().top-p.sec.getBoundingClientRect().top-U*.12;}}
   const mA=mask(W,H,g=>drawSparkle(g,bx,by,U)),mB=mask(W,H,g=>drawX(g,bx,by,U));Object.assign(p,{sp,rb,rs,mA,mB});p.dots=[];
   if(C.effect==='motion'){const n=Math.round(W*H/150*(1.3/((rb+rs)/2))**.6);for(let k=0;k<2;k++)for(let i=0;i<n;i++)p.dots.push({x:Math.random()*W,y:Math.random()*H,layer:k});return;}
   let vA=mA,vB=mB;if(C.effect==='halftone'){vA=blur(mA,W,H,Math.round(sp*1.6));vB=blur(mB,W,H,Math.round(sp*1.6));}
